@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>{% block title %}DockFlare{% endblock %} {{ app_version }} - Cloudflare Tunnel Manager</title>
+    <script>(function(){var t=localStorage.getItem('theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+    {% if master_api_key %}
+    <meta name="dockflare-api-key" content="{{ master_api_key }}">
+    {% endif %}
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192"  href="{{ url_for('static', filename='favicon/android-chrome-192x192.png') }}">
+    <link rel="icon" type="image/png" sizes="512x512"  href="{{ url_for('static', filename='favicon/android-chrome-512x512.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon/favicon-16x16.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon/favicon.ico') }}">
+ 
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='fonts/inter.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tom-select.css') }}">
+    
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+        pre { font-family: monospace; }
+        #log-output::-webkit-scrollbar { width: 8px; }
+        #log-output::-webkit-scrollbar-track { background: transparent; }
+        #log-output::-webkit-scrollbar-thumb { background-color: rgba(156, 163, 175, 0.5); border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
+        #log-output::-webkit-scrollbar-thumb:hover { background-color: rgba(156, 163, 175, 0.7); }
+        html[data-theme="dark"] #log-output::-webkit-scrollbar-thumb { background-color: rgba(107, 114, 128, 0.5); }
+        html[data-theme="dark"] #log-output::-webkit-scrollbar-thumb:hover { background-color: rgba(107, 114, 128, 0.7); }
+
+        [data-theme="dark"] {
+            --b1: 10.5% 0.03 262;
+            --b2: 5.4% 0.02 270;
+            --b3: 3.3% 0.015 270;
+            --bc: 85% 0.01 264;
+            --n: 14% 0.04 260;
+            --nc: 85% 0.01 264;
+            --p: 60.6% 0.207 264;
+            --pc: 100% 0 0;
+        }
+        [data-theme="light"] body {
+            background:
+                radial-gradient(ellipse 100% 45% at 50% 0%, rgba(59,130,246,0.07) 0%, transparent 60%),
+                #f7f8fc !important;
+        }
+        [data-theme="light"] .df-aurora-layer { opacity: 0.04; filter: blur(60px); }
+        [data-theme="dark"] body { background: #0a0a1a !important; }
+
+        .btn {
+            border-radius: 0.75rem !important;
+            font-weight: 600 !important;
+            transition: transform 220ms ease, box-shadow 220ms ease, background 220ms ease !important;
+        }
+        .btn:not(.btn-ghost):not(.btn-link):not([disabled]):not(.btn-disabled):hover {
+            transform: translateY(-2px) !important;
+        }
+
+        .btn.btn-primary, .btn.btn-secondary, .btn.btn-accent,
+        .btn.btn-warning, .btn.btn-error, .btn.btn-success, .btn.btn-info,
+        .btn-primary, .btn-secondary, .btn-accent,
+        .btn-warning, .btn-error, .btn-success, .btn-info {
+            color: #ffffff !important;
+        }
+        .btn.btn-primary *, .btn.btn-secondary *, .btn.btn-accent *,
+        .btn.btn-warning *, .btn.btn-error *, .btn.btn-success *, .btn.btn-info * {
+            color: #ffffff !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #3b82f6 0%, #4f46e5 100%) !important;
+            border-color: rgba(59,130,246,0.4) !important;
+            box-shadow: 0 6px 20px rgba(59,130,246,0.20), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-primary:hover {
+            box-shadow: 0 12px 32px rgba(59,130,246,0.35), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #ec4899 0%, #a855f7 100%) !important;
+            border-color: rgba(236,72,153,0.4) !important;
+            box-shadow: 0 6px 20px rgba(236,72,153,0.20), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-secondary:hover {
+            box-shadow: 0 12px 32px rgba(236,72,153,0.35), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+
+        .btn-accent {
+            background: linear-gradient(180deg, #f97316 0%, #ea580c 100%) !important;
+            border-color: rgba(249,115,22,0.4) !important;
+            box-shadow: 0 6px 20px rgba(249,115,22,0.20), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-accent:hover {
+            box-shadow: 0 12px 32px rgba(249,115,22,0.35), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+
+        .btn-warning {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important;
+            border-color: rgba(245,158,11,0.4) !important;
+            box-shadow: 0 6px 20px rgba(245,158,11,0.20), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-warning:hover {
+            box-shadow: 0 12px 32px rgba(245,158,11,0.35), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-error {
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 100%) !important;
+            border-color: rgba(239,68,68,0.4) !important;
+            box-shadow: 0 6px 20px rgba(239,68,68,0.20), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-error:hover {
+            box-shadow: 0 12px 32px rgba(239,68,68,0.35), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-success {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%) !important;
+            border-color: rgba(34,197,94,0.4) !important;
+            box-shadow: 0 6px 20px rgba(34,197,94,0.20), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-success:hover {
+            box-shadow: 0 12px 32px rgba(34,197,94,0.35), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-info {
+            background: linear-gradient(180deg, #22d3ee 0%, #0891b2 100%) !important;
+            border-color: rgba(6,182,212,0.4) !important;
+            box-shadow: 0 6px 20px rgba(6,182,212,0.20), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+        .btn-info:hover {
+            box-shadow: 0 12px 32px rgba(6,182,212,0.35), inset 0 -2px 6px rgba(0,0,0,0.20) !important;
+        }
+
+        [data-theme="light"] .btn-ghost {
+            color: #334155 !important;
+        }
+        [data-theme="light"] .btn-ghost:hover {
+            background: rgba(15,23,42,0.06) !important;
+            color: #0f172a !important;
+        }
+        [data-theme="light"] .btn-outline {
+            border-color: rgba(15,23,42,0.15) !important;
+            color: #334155 !important;
+        }
+        [data-theme="light"] .btn-outline:hover {
+            background: rgba(15,23,42,0.05) !important;
+            border-color: rgba(15,23,42,0.25) !important;
+            color: #0f172a !important;
+        }
+
+        header .menu a {
+            position: relative;
+            transition: color 350ms ease;
+        }
+        header .menu a:hover {
+            color: #60a5fa !important;
+            background: transparent !important;
+        }
+        header .menu a.active {
+            background: transparent !important;
+        }
+        header .menu a.active::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            left: 1rem; right: 1rem;
+            height: 2px;
+            border-radius: 9999px;
+            background: #fb923c;
+        }
+        [data-theme="light"] header .menu a {
+            color: #334155;
+        }
+        [data-theme="light"] header .menu a.active {
+            color: #0f172a !important;
+        }
+        [data-theme="light"] header .menu a:hover {
+            color: #3b82f6 !important;
+        }
+
+        [data-theme="light"] header {
+            background: rgba(255,255,255,0.60) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+            box-shadow: 0 1px 0 rgba(59,130,246,0.10) !important;
+        }
+        [data-theme="dark"] header {
+            background: rgba(13, 18, 32, 0.90) !important;
+            backdrop-filter: blur(16px) saturate(160%) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+            box-shadow: 0 1px 0 rgba(255,255,255,0.08) !important;
+        }
+
+        [data-theme="light"] .card {
+            background:
+                radial-gradient(120% 100% at 50% 0%, rgba(59,130,246,0.10), transparent 60%),
+                linear-gradient(160deg, rgba(255,255,255,1) 0%, rgba(248,249,251,0.9) 100%) !important;
+            border: 1px solid rgba(15,23,42,0.08) !important;
+            box-shadow: 0 2px 16px rgba(15,23,42,0.07), 0 1px 3px rgba(15,23,42,0.05), inset 0 1px 0 rgba(255,255,255,0.8) !important;
+        }
+
+        [data-theme="dark"] .card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.03) 100%) !important;
+            border: 1px solid rgba(255,255,255,0.14) !important;
+            border-top-color: rgba(255,255,255,0.07) !important;
+            border-left-color: rgba(255,255,255,0.07) !important;
+            box-shadow: 0 8px 30px rgba(12,12,20,0.60), inset 0 1px 0 rgba(255,255,255,0.03) !important;
+            backdrop-filter: blur(12px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+        }
+
+        [data-theme="dark"] .card :where(.bg-base-200),
+        [data-theme="dark"] .card :where(.bg-base-300) {
+            background: rgba(255,255,255,0.03) !important;
+        }
+
+        .table :where(thead tr),
+        .table :where(tbody tr) {
+            border-color: transparent !important;
+        }
+        .table tbody tr:nth-child(even) td,
+        .table tbody tr:nth-child(even) th {
+            background: transparent !important;
+        }
+        [data-theme="light"] .table tbody tr:nth-child(even) {
+            background: rgba(0,0,0,0.025) !important;
+        }
+        [data-theme="dark"] .table tbody tr:nth-child(even) {
+            background: rgba(255,255,255,0.03) !important;
+        }
+        .table tbody tr:nth-child(even) td:first-child,
+        .table tbody tr:nth-child(even) th:first-child {
+            border-radius: 0.5rem 0 0 0.5rem;
+        }
+        .table tbody tr:nth-child(even) td:last-child,
+        .table tbody tr:nth-child(even) th:last-child {
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+        [data-theme="dark"] .table :where(tbody tr:hover td),
+        [data-theme="dark"] .table :where(tbody tr:hover th) {
+            background: rgba(59,130,246,0.06) !important;
+        }
+
+        [data-theme="dark"] .dropdown-content {
+            background: rgba(13, 18, 32, 0.97) !important;
+            border: 1px solid rgba(255,255,255,0.12) !important;
+            box-shadow: 0 18px 60px rgba(0,0,0,0.50) !important;
+            backdrop-filter: blur(12px) !important;
+            -webkit-backdrop-filter: blur(12px) !important;
+        }
+
+        [data-theme="dark"] .modal-box {
+            background: rgba(13,18,32,0.94) !important;
+            border: 1px solid rgba(255,255,255,0.12) !important;
+            box-shadow: 0 18px 60px rgba(0,0,0,0.55) !important;
+            backdrop-filter: blur(16px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+        }
+
+        [data-theme="dark"] dialog::backdrop {
+            background: rgba(0,0,10,0.65) !important;
+        }
+
+        [data-theme="dark"] .alert {
+            border: 1px solid rgba(255,255,255,0.08) !important;
+        }
+
+        [data-theme="dark"] .input,
+        [data-theme="dark"] .select,
+        [data-theme="dark"] .textarea {
+            background: rgba(13,18,32,0.80) !important;
+            border-color: rgba(255,255,255,0.12) !important;
+            color: hsl(var(--bc)) !important;
+        }
+        [data-theme="dark"] .input:focus,
+        [data-theme="dark"] .select:focus,
+        [data-theme="dark"] .textarea:focus {
+            border-color: rgba(59,130,246,0.60) !important;
+            outline-color: rgba(59,130,246,0.30) !important;
+        }
+        [data-theme="dark"] .input::placeholder,
+        [data-theme="dark"] .textarea::placeholder {
+            color: rgba(209,213,219,0.35) !important;
+        }
+
+        [data-theme="dark"] .join-item.btn-disabled,
+        [data-theme="dark"] .join-item[disabled] {
+            background: rgba(255,255,255,0.04) !important;
+            border-color: rgba(255,255,255,0.10) !important;
+            color: rgba(209,213,219,0.45) !important;
+        }
+
+        [data-theme="dark"] .border-base-300,
+        [data-theme="dark"] [class*="border-base-3"] {
+            border-color: rgba(255,255,255,0.08) !important;
+        }
+
+        [data-theme="dark"] .bg-base-200 {
+            background: rgba(13,18,32,0.80) !important;
+        }
+        [data-theme="dark"] .bg-base-200\/50,
+        [data-theme="dark"] .bg-base-200\/60,
+        [data-theme="dark"] .bg-base-200\/30,
+        [data-theme="dark"] .bg-base-200\/70 {
+            background: rgba(255,255,255,0.04) !important;
+        }
+        [data-theme="dark"] .bg-base-300 {
+            background: rgba(6,6,16,0.90) !important;
+        }
+
+        [data-theme="dark"] .divider::before,
+        [data-theme="dark"] .divider::after {
+            background-color: rgba(255,255,255,0.08) !important;
+        }
+
+        [data-theme="dark"] .ts-control {
+            background: rgba(13,18,32,0.80) !important;
+            border-color: rgba(255,255,255,0.12) !important;
+            color: hsl(var(--bc)) !important;
+        }
+        [data-theme="dark"] .ts-control input::placeholder {
+            color: rgba(209,213,219,0.35) !important;
+        }
+        [data-theme="dark"] .ts-control.focus,
+        [data-theme="dark"] .ts-wrapper.focus .ts-control {
+            border-color: rgba(59,130,246,0.60) !important;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15) !important;
+        }
+        [data-theme="dark"] .ts-dropdown {
+            background: rgba(13,18,32,0.97) !important;
+            border-color: rgba(255,255,255,0.12) !important;
+            box-shadow: 0 16px 48px rgba(0,0,10,0.60) !important;
+        }
+        [data-theme="dark"] .ts-dropdown .option {
+            color: hsl(var(--bc)) !important;
+        }
+        [data-theme="dark"] .ts-dropdown .option:hover,
+        [data-theme="dark"] .ts-dropdown .option.active {
+            background: rgba(59,130,246,0.18) !important;
+            color: hsl(var(--bc)) !important;
+        }
+        [data-theme="dark"] .ts-dropdown .option.selected {
+            background: rgba(59,130,246,0.30) !important;
+            color: hsl(var(--bc)) !important;
+        }
+        .ts-dropdown {
+            z-index: 9999;
+        }
+        [data-theme="dark"] .ts-control .item {
+            background: rgba(59,130,246,0.20) !important;
+            border-color: rgba(59,130,246,0.35) !important;
+            color: hsl(var(--bc)) !important;
+        }
+
+        .df-aurora-layer {
+            position: fixed; inset: -20% -10%; z-index: 0; pointer-events: none;
+            background: conic-gradient(from 120deg at 50% 50%, rgba(139,92,246,0.10), rgba(59,130,246,0.06), transparent 30%, rgba(139,92,246,0.10));
+            filter: blur(60px);
+            animation: df-aurora-move 30s linear infinite;
+        }
+        [data-theme="light"] .df-aurora-layer {
+            background: conic-gradient(from 120deg at 50% 50%, rgba(139,92,246,0.04), rgba(59,130,246,0.03), transparent 30%, rgba(139,92,246,0.04));
+        }
+        .df-vignette-layer {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background: radial-gradient(60% 50% at 50% 10%, rgba(0,0,0,0), rgba(0,0,0,0.45));
+            mix-blend-mode: multiply;
+        }
+        [data-theme="light"] .df-vignette-layer { display: none; }
+        @keyframes df-aurora-move { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+        @media (prefers-reduced-motion: reduce) { .df-aurora-layer { animation: none; } }
+
+        @media (max-width: 768px) {
+            .table-responsive thead { display: none; }
+            .table-responsive tr {
+                display: block;
+                margin-bottom: 1rem;
+                border: 1px solid hsl(var(--bc) / 0.1);
+                border-radius: var(--rounded-box, 1rem);
+                background-color: hsl(var(--b1));
+                padding: 0.5rem;
+                box-shadow: var(--shadow);
+            }
+            .table-responsive td {
+                display: flex;
+                justify-content: flex-end;
+                align-items: center;
+                text-align: right;
+                padding: 0.5rem 1rem !important;
+                border: none !important;
+                position: relative;
+                min-height: 2.5rem;
+            }
+            .table-responsive td::before {
+                content: attr(data-label);
+                position: absolute;
+                left: 1rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                font-size: 0.65rem;
+                opacity: 0.6;
+            }
+            .table-responsive td:last-child { border-bottom: 0; }
+            .table-responsive td > * { max-width: 60%; }
+        }
+    </style>
+</head>
+
+<body class="min_h-screen flex flex-col font-sans transition-colors duration-300 bg-base-200/50">
+    <div class="df-aurora-layer" aria-hidden="true"></div>
+    <div class="df-vignette-layer" aria-hidden="true"></div>
+    
+    <header class="sticky top-0 z-40 w-full backdrop-blur-sm shadow-sm bg-base-100/90">
+        <div class="navbar mx-auto px-4 sm:px-6 lg:px-8 max-w-screen-2xl">
+            
+            <div class="navbar-start">
+                <div class="dropdown">
+                    <label tabindex="0" class="btn btn-ghost lg:hidden">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16" /></svg>
+                    </label>
+                    <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[51] p-2 shadow bg-base-100 rounded-box w-52">
+                        <li><a href="{{ url_for('web.status_page') }}" class="{{ 'active' if request.endpoint == 'web.status_page' else '' }}">{{ t('nav.dashboard') }}</a></li>
+                        <li><a href="{{ url_for('web.access_policies_page') }}" class="{{ 'active' if request.endpoint == 'web.access_policies_page' else '' }}">{{ t('nav.access_policies') }}</a></li>
+                        <li><a href="{{ url_for('web.agents_page') }}" class="{{ 'active' if request.endpoint == 'web.agents_page' else '' }}">{{ t('nav.agents') }}</a></li>
+                        <li><a href="{{ url_for('web.settings_page') }}" class="{{ 'active' if request.endpoint == 'web.settings_page' else '' }}">{{ t('nav.settings') }}</a></li>
+<li><a href="{{ url_for('email.email_page') }}" class="{{ 'active' if request.endpoint == 'email.email_page' else '' }}">{{ t('nav.email') }}</a></li>
+<li><a href="{{ url_for('help.help_page') }}" class="{{ 'active' if request.endpoint.startswith('help.') else '' }}">{{ t('nav.help') }}</a></li>
+                    </ul>
+                </div>
+                <a href="{{ url_for('web.status_page') }}" class="px-2" title="Now you're thinking with tunnels">
+                    <img data-df-logo
+                         data-light-src="{{ url_for('static', filename='images/logo-light.svg') }}"
+                         data-dark-src="{{ url_for('static', filename='images/logo-dark.svg') }}"
+                         src="{{ url_for('static', filename='images/logo-light.svg') }}"
+                         alt="DockFlare Logo" class="h-10 sm:h-12 block align-middle">
+                </a>
+            </div>
+    
+            <div class="navbar-center hidden lg:flex">
+                <ul class="menu menu-horizontal px-1">
+                    <li><a href="{{ url_for('web.status_page') }}" class="{{ 'active' if request.endpoint == 'web.status_page' else '' }}">{{ t('nav.dashboard') }}</a></li>
+                    <li><a href="{{ url_for('web.access_policies_page') }}" class="{{ 'active' if request.endpoint == 'web.access_policies_page' else '' }}">{{ t('nav.access_policies') }}</a></li>
+                    <li><a href="{{ url_for('web.agents_page') }}" class="{{ 'active' if request.endpoint == 'web.agents_page' else '' }}">{{ t('nav.agents') }}</a></li>
+                    <li><a href="{{ url_for('web.settings_page') }}" class="{{ 'active' if request.endpoint == 'web.settings_page' else '' }}">{{ t('nav.settings') }}</a></li>
+                    <li><a href="{{ url_for('email.email_page') }}" class="{{ 'active' if request.endpoint == 'email.email_page' else '' }}">{{ t('nav.email') }}</a></li>
+                    <li><a href="{{ url_for('help.help_page') }}" class="{{ 'active' if request.endpoint.startswith('help.') else '' }}">{{ t('nav.help') }}</a></li>
+                </ul>
+              </div>
+    
+            <div class="navbar-end">
+                {% set _cur_lang = session.get('lang', 'en') %}
+                {% set _lang_data = [
+                    ('en',             'gb', 'EN'),
+                    ('de',             'de', 'DE'),
+                    ('ch-barnduetsch', 'ch', 'CH'),
+                    ('fr',             'fr', 'FR'),
+                    ('it',             'it', 'IT'),
+                    ('es',             'es', 'ES'),
+                    ('pl',             'pl', 'PL'),
+                    ('zh',             'cn', 'ZH'),
+                    ('ja',             'jp', 'JA'),
+                    ('id',             'id', 'ID')
+                ] %}
+                {% set _cur_flag = namespace(v='gb') %}
+                {% set _cur_code = namespace(v='EN') %}
+                {% for _lc, _lf, _ll in _lang_data %}
+                    {% if _lc == _cur_lang %}
+                        {% set _cur_flag.v = _lf %}
+                        {% set _cur_code.v = _ll %}
+                    {% endif %}
+                {% endfor %}
+                <div class="dropdown dropdown-end">
+                    <button tabindex="0" role="button" class="btn btn-ghost btn-sm gap-1.5 px-2" title="{{ t('common.change_language') }}">
+                        <img src="{{ url_for('static', filename='images/flags/' ~ _cur_flag.v ~ '.svg') }}" alt="{{ _cur_code.v }}" style="width:1.25rem;height:auto;border-radius:2px;">
+                        <span class="text-xs font-bold tracking-wide">{{ _cur_code.v }}</span>
+                    </button>
+                    <div tabindex="0" class="dropdown-content z-[51] p-2 shadow-lg bg-base-200 rounded-box mt-2 w-36">
+                        <div class="grid grid-cols-2 gap-1">
+                            {% for _lc, _lf, _ll in _lang_data %}
+                            <a href="{{ url_for('web.set_language', lang=_lc) }}"
+                               class="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-base-300 transition-colors {{ 'bg-primary text-primary-content' if _lc == _cur_lang else '' }}">
+                                <img src="{{ url_for('static', filename='images/flags/' ~ _lf ~ '.svg') }}" alt="{{ _ll }}" style="width:1.25rem;height:auto;border-radius:2px;">
+                                <span class="text-xs font-semibold">{{ _ll }}</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" data-df-theme-toggle class="btn btn-ghost btn-circle" title="Toggle theme"></button>
+                <!-- Help Button -->
+                <a href="{{ url_for('help.help_page') }}" class="btn btn-ghost btn-circle" title="{{ t('nav.help') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </a>
+
+                <a href="{{ url_for('web.logout') }}" class="btn btn-ghost btn-circle" title="{{ t('common.logout') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex-grow w-full max-w-screen-2xl">
+        {% block content %}{% endblock %}
+    </main>
+
+<footer class="text-center py-6 mt-auto text-sm opacity-70 border-t border-base-300 bg-base-100">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+
+        <p class="mb-2">
+            <a href="https://dockflare.app" target="_blank" rel="noopener noreferrer" class="link link-hover link-primary">DockFlare.app</a>
+            <a href="https://github.com/ChrispyBacon-dev/DockFlare/releases" target="_blank" rel="noopener noreferrer" class="link link-hover text-xs opacity-60">{{ app_version }}</a>
+        </p>
+        
+        <p class="my-3">
+            <a href="https://ko-fi.com/chrispybacon" target="_blank" rel="noopener noreferrer" class="inline-flex items-center link link-hover">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 text-pink-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" /></svg>
+                {{ t('common.sponsor_dockflare') }}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 ml-1 text-pink-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" /></svg>
+            </a>
+        </p>
+
+        <a href="#" class="inline-block">
+            <img src="https://img.shields.io/badge/Swiss_Made-FFFFFF?style=flat-square&labelColor=FF0000&logo=data:image/svg%2bxml;base64,PHN2ZyB2ZXJzaW9uPSIxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iMCAwIDMyIDMyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogIDxyZWN0IHdpZHRoPSIzMiIgaGVpZHRoPSIzMiIgZmlsbD0idHJhbnNwYXJlbnQiLz4KICA8cGF0aCBkPSJtMTMgNmg2djdoN3Y2aC03djdoLTZ2LTdoLTd2LTZoN3oiIGZpbGw9IiNmZmYiLz4KPC9zdmc+" alt="Swiss Made" style="height: 20px;">
+        </a>
+    </div>
+</footer>
+    
+    {% block modals %}{% endblock %}
+
+    <dialog id="dockflare-alert-modal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg mb-4" id="dockflare-alert-title">{{ t('common.alert') }}</h3>
+            <p class="py-4 whitespace-pre-wrap" id="dockflare-alert-message"></p>
+            <div class="modal-action">
+                <button type="button" class="btn btn-primary" id="dockflare-alert-ok">{{ t('common.ok') }}</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="dockflare-confirm-modal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg mb-4" id="dockflare-confirm-title">{{ t('common.confirm') }}</h3>
+            <p class="py-4 whitespace-pre-wrap" id="dockflare-confirm-message"></p>
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost" id="dockflare-confirm-cancel">{{ t('common.cancel') }}</button>
+                <button type="button" class="btn btn-primary" id="dockflare-confirm-ok">{{ t('common.ok') }}</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="dockflare-prompt-modal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg mb-4" id="dockflare-prompt-title">{{ t('common.input_required') }}</h3>
+            <p class="py-4" id="dockflare-prompt-message"></p>
+            <input type="text" class="input input-bordered w-full" id="dockflare-prompt-input" />
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost" id="dockflare-prompt-cancel">{{ t('common.cancel') }}</button>
+                <button type="button" class="btn btn-primary" id="dockflare-prompt-ok">{{ t('common.ok') }}</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        window.dfAlert = function(message, title) {
+            title = title || t('common.alert');
+            return new Promise((resolve) => {
+                const modal = document.getElementById('dockflare-alert-modal');
+                const titleEl = document.getElementById('dockflare-alert-title');
+                const messageEl = document.getElementById('dockflare-alert-message');
+                const okBtn = document.getElementById('dockflare-alert-ok');
+
+                titleEl.textContent = title;
+                messageEl.textContent = message;
+
+                const handleOk = () => {
+                    modal.close();
+                    okBtn.removeEventListener('click', handleOk);
+                    resolve();
+                };
+
+                okBtn.addEventListener('click', handleOk);
+                modal.showModal();
+            });
+        };
+
+        window.dfConfirm = function(message, title) {
+            title = title || t('common.confirm');
+            return new Promise((resolve) => {
+                const modal = document.getElementById('dockflare-confirm-modal');
+                const titleEl = document.getElementById('dockflare-confirm-title');
+                const messageEl = document.getElementById('dockflare-confirm-message');
+                const okBtn = document.getElementById('dockflare-confirm-ok');
+                const cancelBtn = document.getElementById('dockflare-confirm-cancel');
+
+                titleEl.textContent = title;
+                messageEl.textContent = message;
+
+                const handleOk = () => {
+                    modal.close();
+                    cleanup();
+                    resolve(true);
+                };
+
+                const handleCancel = () => {
+                    modal.close();
+                    cleanup();
+                    resolve(false);
+                };
+
+                const cleanup = () => {
+                    okBtn.removeEventListener('click', handleOk);
+                    cancelBtn.removeEventListener('click', handleCancel);
+                };
+
+                okBtn.addEventListener('click', handleOk);
+                cancelBtn.addEventListener('click', handleCancel);
+                modal.showModal();
+            });
+        };
+
+        window.dfPrompt = function(message, defaultValue, title) {
+            defaultValue = defaultValue || '';
+            title = title || t('common.input_required');
+            return new Promise((resolve) => {
+                const modal = document.getElementById('dockflare-prompt-modal');
+                const titleEl = document.getElementById('dockflare-prompt-title');
+                const messageEl = document.getElementById('dockflare-prompt-message');
+                const inputEl = document.getElementById('dockflare-prompt-input');
+                const okBtn = document.getElementById('dockflare-prompt-ok');
+                const cancelBtn = document.getElementById('dockflare-prompt-cancel');
+
+                titleEl.textContent = title;
+                messageEl.textContent = message;
+                inputEl.value = defaultValue;
+
+                const handleOk = () => {
+                    const value = inputEl.value;
+                    modal.close();
+                    cleanup();
+                    resolve(value);
+                };
+
+                const handleCancel = () => {
+                    modal.close();
+                    cleanup();
+                    resolve(null);
+                };
+
+                const handleEnter = (e) => {
+                    if (e.key === 'Enter') {
+                        handleOk();
+                    }
+                };
+
+                const cleanup = () => {
+                    okBtn.removeEventListener('click', handleOk);
+                    cancelBtn.removeEventListener('click', handleCancel);
+                    inputEl.removeEventListener('keypress', handleEnter);
+                };
+
+                okBtn.addEventListener('click', handleOk);
+                cancelBtn.addEventListener('click', handleCancel);
+                inputEl.addEventListener('keypress', handleEnter);
+
+                modal.showModal();
+                setTimeout(() => inputEl.focus(), 100);
+            });
+        };
+    </script>
+
+    <script>
+        window.DF_LANG = {{ current_lang|tojson }};
+        window.DF_I18N = {{ js_translations|tojson }};
+        window.t = function(key, params) {
+            var val = (window.DF_I18N && window.DF_I18N[key]) || key;
+            if (params) {
+                for (var k in params) {
+                    if (params.hasOwnProperty(k)) {
+                        val = val.split('{' + k + '}').join(String(params[k]));
+                    }
+                }
+            }
+            return val;
+        };
+    </script>
+    <script src="{{ url_for('static', filename='js/tom-select.complete.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js', v=main_js_version) }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
